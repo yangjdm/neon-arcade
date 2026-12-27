@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEON SPRINT 60</title>
+<style>*{margin:0;box-sizing:border-box}body{background:#050014;color:#fff;font-family:Arial Black,Arial,sans-serif;overflow:hidden;text-align:center}
+#hud{display:flex;justify-content:space-between;padding:18px 28px;font-size:28px;text-shadow:0 0 18px #0ff}
+#score{color:#0ff}#time{color:#f0f}#combo{color:#ff0}
+canvas{display:block;margin:0 auto;background:radial-gradient(circle at 50% 30%,#2a0066,#050014 70%);border:3px solid #f0f;box-shadow:0 0 40px #f0f,0 0 80px #0ff;border-radius:16px;cursor:crosshair}
+#title{font-size:54px;letter-spacing:4px;background:linear-gradient(90deg,#0ff,#f0f,#ff0);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #f0f);padding:10px}
+#tip{padding:12px;color:#aff;font-size:18px}button{background:#f0f;color:#fff;border:0;padding:14px 36px;font-size:22px;border-radius:30px;box-shadow:0 0 25px #f0f;cursor:pointer;font-weight:900}</style></head>
+<body><div id="title">NEON SPRINT 60</div><div id="hud"><div id="score">SCORE 0</div><div id="combo">COMBO x1</div><div id="time">60.0s</div></div>
+<canvas id="c" width="900" height="520"></canvas><div id="tip">点击霓虹球得分 · 金球+50 · 红球扣分 · 连击翻倍 &nbsp;<button onclick="start()">▶ START</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let balls=[],score=0,combo=1,time=60,playing=false,last=0,particles=[];
+function spawn(){const r=Math.random();balls.push({x:60+Math.random()*780,y:60+Math.random()*400,r:r<.12?26:34,c:r<.12?'#ff0':r<.25?'#f33':['#0ff','#f0f','#0f6','#60f'][Math.floor(Math.random()*4)],v:r<.12?50:r<.25?-30:10,life:1.6+Math.random()})}
+function start(){score=0;combo=1;time=60;balls=[];playing=true;last=performance.now();for(let i=0;i<6;i++)spawn();requestAnimationFrame(loop)}
+function loop(t){if(!playing)return;let dt=(t-last)/1000;last=t;time-=dt;if(time<=0){time=0;playing=false}
+document.getElementById('score').textContent='SCORE '+score;document.getElementById('time').textContent=time.toFixed(1)+'s';document.getElementById('combo').textContent='COMBO x'+combo;
+x.clearRect(0,0,900,520);
+// grid
+x.strokeStyle='rgba(0,255,255,.18)';for(let i=0;i<900;i+=45){x.beginPath();x.moveTo(i,0);x.lineTo(i,520);x.stroke()}for(let i=0;i<520;i+=45){x.beginPath();x.moveTo(0,i);x.lineTo(900,i);x.stroke()}
+if(Math.random()<dt*2.2&&balls.length<10)spawn();
+balls=balls.filter(b=>{b.life-=dt;if(b.life<=0){combo=1;return false}
+x.shadowBlur=35;x.shadowColor=b.c;x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,b.r*(0.7+0.3*b.life/2),0,7);x.fill();
+x.fillStyle='#fff';x.beginPath();x.arc(b.x-10,b.y-10,8,0,7);x.fill();x.shadowBlur=0;
+x.fillStyle='#000';x.font='bold 18px Arial';x.textAlign='center';x.fillText(b.v>0?'+'+b.v:b.v,b.x,b.y+6);return true});
+particles=particles.filter(p=>{p.life-=dt;p.x+=p.vx;p.y+=p.vy;x.fillStyle=p.c;x.fillRect(p.x,p.y,5,5);return p.life>0});
+if(!playing){x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,900,520);x.fillStyle='#ff0';x.font='900 64px Arial';x.textAlign='center';x.shadowBlur=30;x.shadowColor='#f0f';x.fillText('TIME UP!',450,230);x.fillStyle='#0ff';x.font='900 48px Arial';x.fillText('FINAL SCORE '+score,450,300)}
+requestAnimationFrame(loop)}
+c.onclick=e=>{if(!playing)return;const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*900/r.width,my=(e.clientY-r.top)*520/r.height;
+for(let i=balls.length-1;i>=0;i--){let b=balls[i];if(Math.hypot(mx-b.x,my-b.y)<b.r+8){score+=b.v>0?b.v*combo:b.v;combo=b.v>0?Math.min(combo+1,8):1;
+for(let j=0;j<22;j++)particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*10,vy:(Math.random()-.5)*10,c:b.c,life:.6});balls.splice(i,1);spawn();break}}};
+// demo scene for screenshot
+score=1280;combo=5;time=42.7;for(let i=0;i<8;i++)spawn();playing=true;last=performance.now();requestAnimationFrame(loop);
+</script></body></html>
